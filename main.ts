@@ -13,12 +13,20 @@
 // carries the PnL.
 //
 // Backtest (own Python mirror of the harness fill model, same fees/slippage/
-// impact): dev window +$12.97 in 161 trades, max drawdown 3.0%, every 240-bar
-// block 24-33 trades. Buy-and-hold makes +$25.32 on the same window but only
+// impact): dev window +$12.97 in 161 trades; the kit's own local grade of
+// this file gives +$12.21 in 161 trades (the $0.76 gap is the harness's
+// integer-truncated fills vs the backtest's floats), max drawdown 3.0%,
+// every 240-bar block 24-33 trades. Buy-and-hold makes +$25.32 on the same window but only
 // 1 trade, so it cannot meet the guardrail; the best baseline that trades,
 // rsi-bollinger, loses -$13.57. Sub-window check (eleven overlapping 4h
 // windows): mean +$1.55, worst -$15.30 in the steepest down block — this bot
 // is long-biased, so a falling race window loses money; a rising one gains.
+//
+// v2: fixed the trend gate (was 0.0015, 15 bps, a 10x slip that blocked most
+// dip-buys whenever the 60-bar return sat below -15 bps; v1 graded -$0.40
+// on the dev window because of it). No other parameter changed: a grid over
+// TP/trailing/max-hold/dip/stop around v1 found nothing better on both the
+// full dev window and the 4h sub-windows.
 //
 // No network, no clock, no randomness: the same bars always give the same
 // orders (integer money math; float64 only for the ratio comparisons, the
@@ -36,7 +44,7 @@ const CORE_MAX = 8; // keep a $200 buffer so the pacer can always fund a slice
 const WARMUP_BARS = 10; // bars of history before the first buy
 const DIP_BPS = 0.001; // 10 bps: 10-bar dip that opens a core buy
 const REBUY_BPS = 0.0008; // 8 bps: 5-bar dip that re-buys after an exit
-const TREND_BPS = 0.0015; // 150 bps: 60-bar return must stay above -150 bps
+const TREND_BPS = 0.015; // 150 bps: 60-bar return must stay above -150 bps
 const PAUSE_BPS = 0.002; // 20 bps: the last 3 bars must not still be diving
 const BREAKOUT_MIN = 0.001; // 10 bps: 30-bar gain that arms a breakout buy
 const CHASE_BPS = 0.003; // 30 bps: 30-bar gain that chases with spare cash
